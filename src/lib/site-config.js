@@ -28,7 +28,7 @@ export const SITE_KEYWORDS = [
    'FUOYE Hackathons',
    'FUOYE Tech Events',
    'Arcade Arena FUOYE',
-   'Nigeria Association of Computing Students',
+   'Nigeria Association of Computer Science Students',
 ];
 
 export const OG_IMAGE_PATH = '/og.png';

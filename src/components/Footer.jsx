@@ -17,8 +17,24 @@ import {
    PlusCircle
 } from 'lucide-react';
 
-const REPO_URL = 'https://github.com/nickfrostech/nacossfuoye';
+const REPO_URL = 'https://github.com/nacoss-fuoye/portal';
 const WHATSAPP_URL = 'https://whatsapp.com/channel/0029VaikWEcGOj9fZKC4sK2N';
+const TIKTOK_URL = 'https://www.tiktok.com/@nacosspress';
+
+function TikTokIcon({ size = 16, className = '' }) {
+   return (
+      <svg
+         width={size}
+         height={size}
+         viewBox="0 0 24 24"
+         fill="currentColor"
+         aria-hidden="true"
+         className={className}
+      >
+         <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+      </svg>
+   );
+}
 
 const ACADEMIC_LINKS = [
    { label: 'Course Materials & Outlines', href: '/academics' },
@@ -40,6 +56,7 @@ const GOVERNANCE_LINKS = [
    { label: 'SRC Student Representatives', href: '/governance' },
    { label: 'Elections & Live Ballots', href: '/governance' },
    { label: 'WhatsApp Community Channel', href: WHATSAPP_URL, isExternal: true },
+   { label: 'TikTok (@nacosspress)', href: TIKTOK_URL, isExternal: true },
    { label: 'GitHub Open Source Portal', href: REPO_URL, isExternal: true },
 ];
 
@@ -270,6 +287,15 @@ export default function Footer() {
                      <span>Join WhatsApp Channel</span>
                   </a>
                   <a
+                     href={TIKTOK_URL}
+                     target="_blank"
+                     rel="noopener noreferrer"
+                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900/90 hover:bg-black text-white font-semibold text-sm border border-slate-600/60 transition-all duration-200 active:scale-95"
+                  >
+                     <TikTokIcon size={15} />
+                     <span>Follow on TikTok</span>
+                  </a>
+                  <a
                      href={REPO_URL}
                      target="_blank"
                      rel="noopener noreferrer"
@@ -307,7 +333,7 @@ export default function Footer() {
                   </div>
 
                   <p className="text-sm text-slate-400 leading-relaxed max-w-sm">
-                     The official portal for the Nigeria Association of Computing Students, Federal University Oye-Ekiti Chapter. Providing academic repositories, software distribution, student venture incubation, and community governance.
+                     The official portal for the Nigeria Association of Computer Science Students, Federal University Oye-Ekiti Chapter. Providing academic repositories, software distribution, student venture incubation, and community governance.
                   </p>
 
                   <div className="pt-2 space-y-2 text-xs text-slate-400">
