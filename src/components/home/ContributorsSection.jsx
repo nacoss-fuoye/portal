@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { PORTAL_CONTRIBUTORS } from '@/data/portal-updates';
 
-const REPO_URL = 'https://github.com/nickfrostech/nacossfuoye';
+const REPO_URL = 'https://github.com/nacoss-fuoye/portal';
 
 export default function ContributorsSection() {
 

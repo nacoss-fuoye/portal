@@ -29,7 +29,7 @@ import {
    Calendar
 } from 'lucide-react';
 
-const REPO_URL = 'https://github.com/nickfrostech/nacossfuoye';
+const REPO_URL = 'https://github.com/nacoss-fuoye/portal';
 
 const getAdminSectionNavItems = (userRole) => {
    const items = [

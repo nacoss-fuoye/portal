@@ -5,7 +5,7 @@
 [![Package Manager: pnpm](https://img.shields.io/badge/pnpm-v12-f69220?style=for-the-badge&logo=pnpm)](https://pnpm.io)
 [![License: Department of Computer Science](https://img.shields.io/badge/License-Dept%20of%20Computer%20Science%20FUOYE-039133?style=for-the-badge)](LICENSE.md)
 
-The official digital infrastructure for the **Department of Computer Science, Federal University Oye-Ekiti (FUOYE)**, built in collaboration with the **Nigeria Association of Computing Students (NACOSS), FUOYE Chapter**.
+The official digital infrastructure for the **Department of Computer Science, Federal University Oye-Ekiti (FUOYE)**, built in collaboration with the **Nigeria Association of Computer Science Students (NACOSS), FUOYE Chapter**.
 
 This comprehensive full-stack platform unifies departmental communications, academic repositories, student venture incubation, event management, live student elections, interactive games, and financial ledger governance into seven specialized hubs.
 
@@ -59,8 +59,8 @@ This comprehensive full-stack platform unifies departmental communications, acad
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/nickfrostech/nacossfuoye.git
-cd nacossfuoye
+git clone https://github.com/nacoss-fuoye/portal.git
+cd portal
 ```
 
 ### 2. Install Dependencies

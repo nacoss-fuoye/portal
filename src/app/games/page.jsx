@@ -306,7 +306,7 @@ export default function GamesDirectory() {
                Are you a student developer or game creator? Build a React single-player mini-game, plug into our GameWrapper leaderboard system, and have your game featured in the departmental weekly tournament.
             </p>
             <a
-               href="https://github.com/nickfrostech/nacossfuoye/blob/main/CONTRIBUTING.md#adding-a-game-to-the-games-hub"
+               href="https://github.com/nacoss-fuoye/portal/blob/main/CONTRIBUTING.md#adding-a-game-to-the-games-hub"
                target="_blank"
                rel="noopener noreferrer"
                className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:text-indigo-700 hover:border-indigo-300 text-sm font-bold shadow-xs hover:shadow-sm transition-all active:scale-95"
