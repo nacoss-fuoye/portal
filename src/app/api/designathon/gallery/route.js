@@ -35,32 +35,14 @@ export async function GET() {
       }
 
       const rawEntries = Array.isArray(data.entries) ? data.entries : [];
-      const paths = rawEntries.map((item) => item.file_path).filter(Boolean);
-
-      const signedUrlMap = new Map();
-      if (paths.length > 0) {
-         const { data: signedList, error: signError } = await supabase.storage
-            .from('designathon-submissions')
-            .createSignedUrls(paths, 3600);
-
-         if (!signError && Array.isArray(signedList)) {
-            signedList.forEach((entry, idx) => {
-               const key = entry.path || paths[idx];
-               if (key && entry.signedUrl) {
-                  signedUrlMap.set(key, entry.signedUrl);
-               }
-            });
-         } else if (signError) {
-            console.warn('Gallery signed URL warning:', signError.message);
-         }
-      }
 
       const entries = rawEntries.map((item, idx) => ({
          id: item.id,
          entryCode: item.entry_code || `NYD-${String(idx + 1).padStart(2, '0')}`,
          concept: item.concept || '',
          toolsUsed: Array.isArray(item.tools_used) ? item.tools_used : [],
-         imageUrl: signedUrlMap.get(item.file_path) || null,
+         // Served by id: storage paths contain Matric / JAMB numbers and must stay on the server
+         imageUrl: `/api/designathon/gallery/image/${item.id}`,
       }));
 
       return NextResponse.json({

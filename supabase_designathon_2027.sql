@@ -254,6 +254,7 @@ FOR EACH ROW EXECUTE FUNCTION public.assign_designathon_entry_code();
 -- Privacy-safe Gallery RPC:
 -- - Strictly locked until December 28, 2026 00:00:00 WAT for everyone.
 -- - Never exposes student names, matric numbers, emails, or WhatsApp numbers.
+-- - Never returns file_path: storage paths contain the Matric / JAMB number.
 CREATE OR REPLACE FUNCTION public.get_designathon_gallery()
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -280,7 +281,6 @@ BEGIN
         'entry_code', s.entry_code,
         'concept', s.concept,
         'tools_used', COALESCE(s.tools_used, '{}'::text[]),
-        'file_path', s.file_path,
         'created_at', s.created_at
       )
       ORDER BY s.entry_code ASC, s.created_at ASC
@@ -301,17 +301,8 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.get_designathon_gallery() TO anon, authenticated;
 
--- Allow public viewing of non-rejected design files ONLY once judging opens (Dec 28, 2026)
+-- Design files stay private. The public gallery serves them by entry id through
+-- /api/designathon/gallery/image/[id], which uses the service role on the server.
+-- (The old policy never matched for visitors: its subquery on designathon_submissions
+-- was itself blocked by RLS.)
 DROP POLICY IF EXISTS "Public can view gallery files after judging opens" ON storage.objects;
-CREATE POLICY "Public can view gallery files after judging opens" ON storage.objects
-FOR SELECT TO anon, authenticated
-USING (
-  bucket_id = 'designathon-submissions'
-  AND now() >= '2026-12-28 00:00:00+01'::timestamptz
-  AND EXISTS (
-    SELECT 1 FROM public.designathon_submissions s
-    WHERE s.file_path = storage.objects.name
-      AND COALESCE(s.status, 'pending') <> 'rejected'
-  )
-);
-
