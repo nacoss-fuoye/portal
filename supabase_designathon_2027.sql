@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS public.designathon_submissions (
   is_shortlisted boolean NOT NULL DEFAULT false,
   judge_score numeric NULL,
   public_score numeric NULL,
+  result_meta jsonb NULL,
   CONSTRAINT designathon_submissions_pkey PRIMARY KEY (id),
   CONSTRAINT designathon_submissions_reference_unique UNIQUE (reference_code),
   CONSTRAINT designathon_submissions_matric_unique UNIQUE (matric_number),
@@ -190,9 +191,10 @@ USING (
 -- 5. SPECIAL BLIND ENTRY IDs (NYD-01, NYD-02, ...) & PUBLIC GALLERY (OPENS DEC 28)
 -- =============================================================================
 
--- Add entry_code column cleanly for existing tables
+-- Add entry_code & result_meta columns cleanly for existing tables
 ALTER TABLE public.designathon_submissions
-  ADD COLUMN IF NOT EXISTS entry_code text;
+  ADD COLUMN IF NOT EXISTS entry_code text,
+  ADD COLUMN IF NOT EXISTS result_meta jsonb;
 
 CREATE SEQUENCE IF NOT EXISTS public.designathon_entry_seq START 1;
 
@@ -281,9 +283,15 @@ BEGIN
         'entry_code', s.entry_code,
         'concept', s.concept,
         'tools_used', COALESCE(s.tools_used, '{}'::text[]),
-        'created_at', s.created_at
+        'created_at', s.created_at,
+        'judge_score', s.judge_score,
+        'public_score', s.public_score,
+        'result_meta', s.result_meta
       )
-      ORDER BY s.entry_code ASC, s.created_at ASC
+      ORDER BY
+        COALESCE((s.result_meta->>'rank')::int, 9999) ASC,
+        s.entry_code ASC,
+        s.created_at ASC
     ),
     '[]'::jsonb
   )
