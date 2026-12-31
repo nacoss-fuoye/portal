@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import {
    ArrowLeft,
+   Award,
    Check,
    ChevronDown,
    ChevronLeft,
@@ -14,6 +15,8 @@ import {
    Lock,
    Maximize2,
    Search,
+   Sparkles,
+   Trophy,
    X,
 } from 'lucide-react';
 import { DESIGNATHON_CONFIG, JUDGING_CRITERIA } from '@/data/designathon-2027';
@@ -44,6 +47,7 @@ function AccordionPanel({ isOpen, children }) {
 export default function DesignathonGalleryPage() {
    const [loading, setLoading] = useState(true);
    const [isOpen, setIsOpen] = useState(false);
+   const [hasResults, setHasResults] = useState(false);
    const [opensAt, setOpensAt] = useState(DESIGNATHON_CONFIG.votingOpenIso);
    const [entries, setEntries] = useState([]);
    const [errorMsg, setErrorMsg] = useState('');
@@ -61,6 +65,7 @@ export default function DesignathonGalleryPage() {
          const json = await res.json();
          if (isMountedRef && !isMountedRef.current) return;
          setIsOpen(Boolean(json.open));
+         setHasResults(Boolean(json.hasResults));
          if (json.opensAt) setOpensAt(json.opensAt);
          setEntries(Array.isArray(json.entries) ? json.entries : []);
          if (json.error && !json.open) setErrorMsg(json.error);
@@ -113,9 +118,37 @@ export default function DesignathonGalleryPage() {
          const codeMatch = item.entryCode.toLowerCase().includes(q);
          const conceptMatch = item.concept.toLowerCase().includes(q);
          const toolsMatch = item.toolsUsed.some((t) => t.toLowerCase().includes(q));
-         return codeMatch || conceptMatch || toolsMatch;
+         const awardMatch = String(item.result?.award || '').toLowerCase().includes(q);
+         const recMatch = String(item.result?.specialRecognition || '')
+            .toLowerCase()
+            .includes(q);
+         return codeMatch || conceptMatch || toolsMatch || awardMatch || recMatch;
       });
    }, [entries, searchQuery]);
+
+   const topThreeEntries = useMemo(
+      () =>
+         entries
+            .filter((item) => item.result?.rank != null && item.result.rank <= 3)
+            .sort((a, b) => a.result.rank - b.result.rank),
+      [entries]
+   );
+
+   const specialRecognitionEntries = useMemo(
+      () => entries.filter((item) => Boolean(item.result?.specialRecognition)),
+      [entries]
+   );
+
+   const openEntryInLightbox = (entryId) => {
+      const idx = filteredEntries.findIndex((item) => item.id === entryId);
+      if (idx >= 0) {
+         setLightboxIndex(idx);
+         return;
+      }
+      setSearchQuery('');
+      const fullIdx = entries.findIndex((item) => item.id === entryId);
+      if (fullIdx >= 0) setLightboxIndex(fullIdx);
+   };
 
    // Keyboard navigation inside Lightbox
    useEffect(() => {
@@ -186,26 +219,44 @@ export default function DesignathonGalleryPage() {
                </p>
 
                <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight leading-[1.12]">
-                  Submitted Designs &amp; Judging Showcase
+                  {hasResults
+                     ? 'Official Results & Ranked Showcase'
+                     : 'Submitted Designs & Judging Showcase'}
                </h1>
 
                <p className="text-emerald-50/90 text-sm sm:text-base leading-relaxed font-normal max-w-2xl">
-                  All designs are displayed anonymously with a Special Entry ID (<span className="font-mono text-amber-300">NYD-01</span>, <span className="font-mono text-amber-300">NYD-02</span>, &hellip;) for fair blind judging and public voting on the official NACOSS FUOYE WhatsApp Channel.
+                  {hasResults ? (
+                     <>
+                        Official final rankings for the NACOSS FUOYE New Year Designathon 2027 — arranged from <span className="font-mono text-amber-300">#1</span> to <span className="font-mono text-amber-300">#{entries.length}</span> with full anonymized 4-judge scores (80%) and public voting results (20%).
+                     </>
+                  ) : (
+                     <>
+                        All designs are displayed anonymously with a Special Entry ID (<span className="font-mono text-amber-300">NYD-01</span>, <span className="font-mono text-amber-300">NYD-02</span>, &hellip;) for fair blind judging and public voting on the official NACOSS FUOYE WhatsApp Channel.
+                     </>
+                  )}
                </p>
 
                {isOpen && (
                   <div className="pt-2 flex flex-wrap items-center gap-3">
-                     <a
-                        href={DESIGNATHON_CONFIG.whatsappChannelUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-slate-100 text-emerald-900 font-semibold text-sm transition-all active:scale-95"
-                     >
-                        <span>Vote on WhatsApp Channel</span>
-                        <ExternalLink size={15} />
-                     </a>
+                     {!hasResults ? (
+                        <a
+                           href={DESIGNATHON_CONFIG.whatsappChannelUrl}
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-slate-100 text-emerald-900 font-semibold text-sm transition-all active:scale-95"
+                        >
+                           <span>Vote on WhatsApp Channel</span>
+                           <ExternalLink size={15} />
+                        </a>
+                     ) : (
+                        <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 border border-white/20 text-white text-xs sm:text-sm font-semibold">
+                           <Trophy size={15} className="text-amber-300" />
+                           <span>Official Results Published</span>
+                        </span>
+                     )}
                      <span className="text-xs sm:text-sm text-emerald-100 font-medium">
-                        {entries.length} {entries.length === 1 ? 'design' : 'designs'} displayed
+                        {entries.length} {entries.length === 1 ? 'design' : 'designs'}{' '}
+                        {hasResults ? 'ranked' : 'displayed'}
                      </span>
                   </div>
                )}
@@ -278,6 +329,98 @@ export default function DesignathonGalleryPage() {
          ) : (
             /* OPEN GALLERY STATE */
             <div className="space-y-10">
+               {/* Official Results Summary (Top 3 + Special Recognitions) */}
+               {hasResults && (
+                  <section className="space-y-5">
+                     {topThreeEntries.length > 0 && (
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                           {topThreeEntries.map((entry) => {
+                              const rank = entry.result.rank;
+                              const styles =
+                                 rank === 1
+                                    ? 'border-amber-300 bg-gradient-to-br from-amber-50/90 to-white'
+                                    : rank === 2
+                                      ? 'border-slate-300 bg-gradient-to-br from-slate-50 to-white'
+                                      : 'border-orange-200 bg-gradient-to-br from-orange-50/70 to-white';
+                              const badgeStyles =
+                                 rank === 1
+                                    ? 'bg-amber-400 text-amber-950'
+                                    : rank === 2
+                                      ? 'bg-slate-200 text-slate-900'
+                                      : 'bg-orange-200 text-orange-950';
+
+                              return (
+                                 <button
+                                    key={entry.id}
+                                    type="button"
+                                    onClick={() => openEntryInLightbox(entry.id)}
+                                    className={`text-left rounded-2xl border p-5 transition-all hover:shadow-md cursor-pointer ${styles}`}
+                                 >
+                                    <div className="flex items-center justify-between gap-2">
+                                       <span
+                                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${badgeStyles}`}
+                                       >
+                                          <Trophy size={13} />
+                                          {entry.result.award || `Rank #${rank}`}
+                                       </span>
+                                       <span className="text-xl font-extrabold font-mono text-slate-900 tabular-nums">
+                                          {entry.result.totalScore?.toFixed(2)}
+                                       </span>
+                                    </div>
+                                    <p className="mt-3 text-2xl font-bold font-mono text-slate-900">
+                                       {entry.entryCode}
+                                    </p>
+                                    <p className="mt-1 text-xs text-slate-600 tabular-nums">
+                                       Judges (80%):{' '}
+                                       <span className="font-semibold text-slate-900">
+                                          {entry.result.judgeWeighted?.toFixed(2)}
+                                       </span>{' '}
+                                       &bull; Public (20%):{' '}
+                                       <span className="font-semibold text-slate-900">
+                                          {entry.result.publicWeighted?.toFixed(2)}
+                                       </span>{' '}
+                                       ({entry.result.publicVotes} votes)
+                                    </p>
+                                 </button>
+                              );
+                           })}
+                        </div>
+                     )}
+
+                     {specialRecognitionEntries.length > 0 && (
+                        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+                           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 mb-3">
+                              <Sparkles size={14} />
+                              <span>Special Recognitions</span>
+                           </div>
+                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                              {specialRecognitionEntries.map((entry) => (
+                                 <button
+                                    key={entry.id}
+                                    type="button"
+                                    onClick={() => openEntryInLightbox(entry.id)}
+                                    className="text-left rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 hover:border-primary/40 hover:shadow-xs transition-all cursor-pointer"
+                                 >
+                                    <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+                                       {entry.result.specialRecognition}
+                                    </p>
+                                    <div className="mt-1 flex items-baseline justify-between gap-2">
+                                       <span className="text-sm font-bold font-mono text-slate-900">
+                                          {entry.entryCode}
+                                       </span>
+                                       <span className="text-xs text-slate-500 tabular-nums">
+                                          Rank #{entry.result.rank} &bull;{' '}
+                                          {entry.result.totalScore?.toFixed(2)}
+                                       </span>
+                                    </div>
+                                 </button>
+                              ))}
+                           </div>
+                        </div>
+                     )}
+                  </section>
+               )}
+
                {/* Judges' Criteria Reference Accordion + Search Bar */}
                <div className="space-y-6">
                   <div className="border-t border-b border-slate-200">
@@ -357,46 +500,127 @@ export default function DesignathonGalleryPage() {
                   </div>
                ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                     {filteredEntries.map((item, idx) => (
-                        <article
-                           key={item.id}
-                           className="rounded-2xl bg-white border border-slate-200/80 overflow-hidden flex flex-col"
-                        >
-                           {/* Image Preview (Click to open Lightbox) */}
-                           <button
-                              type="button"
-                              onClick={() => setLightboxIndex(idx)}
-                              className="relative aspect-[4/5] w-full bg-slate-100 overflow-hidden group cursor-pointer text-left"
-                           >
-                              {item.imageUrl ? (
-                                 <img
-                                    src={item.imageUrl}
-                                    alt={`Designathon Entry ${item.entryCode}`}
-                                    loading="lazy"
-                                    className="w-full h-full object-contain bg-slate-950/5 group-hover:scale-[1.02] transition-transform duration-300"
-                                 />
-                              ) : (
-                                 <div className="w-full h-full flex items-center justify-center text-xs text-slate-400">
-                                    Preview unavailable
-                                 </div>
-                              )}
-                              <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900/75 text-white text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity">
-                                 <Maximize2 size={13} />
-                                 <span>Inspect</span>
-                              </span>
-                           </button>
+                     {filteredEntries.map((item, idx) => {
+                        const res = item.result;
+                        const rank = res?.rank;
+                        const rankBadgeClass =
+                           rank === 1
+                              ? 'bg-amber-400 text-amber-950'
+                              : rank === 2
+                                ? 'bg-slate-200 text-slate-900'
+                                : rank === 3
+                                  ? 'bg-orange-300 text-orange-950'
+                                  : 'bg-slate-900/85 text-white';
 
-                           {/* Blind Metadata */}
-                           <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                              <div className="space-y-2.5">
-                                 <div className="flex items-center justify-between gap-2">
-                                    <span className="text-lg font-bold font-mono text-slate-900 tracking-tight">
+                        return (
+                           <article
+                              key={item.id}
+                              className={`rounded-2xl bg-white border overflow-hidden flex flex-col ${
+                                 rank === 1
+                                    ? 'border-amber-300 ring-1 ring-amber-200'
+                                    : 'border-slate-200/80'
+                              }`}
+                           >
+                              {/* Square Image Preview (Click to open full-size Lightbox) */}
+                              <button
+                                 type="button"
+                                 onClick={() => setLightboxIndex(idx)}
+                                 className="relative aspect-square w-full bg-slate-100 overflow-hidden group cursor-pointer text-left"
+                              >
+                                 {item.imageUrl ? (
+                                    <img
+                                       src={item.imageUrl}
+                                       alt={`Designathon Entry ${item.entryCode}`}
+                                       loading="lazy"
+                                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                                    />
+                                 ) : (
+                                    <div className="w-full h-full flex items-center justify-center text-xs text-slate-400">
+                                       Preview unavailable
+                                    </div>
+                                 )}
+
+                                 {/* Top-left: Rank + Entry ID */}
+                                 <span
+                                    className={`absolute left-3 top-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold font-mono shadow-sm backdrop-blur-xs ${rankBadgeClass}`}
+                                 >
+                                    {rank != null && (
+                                       <>
+                                          {rank <= 3 && <Trophy size={12} />}
+                                          <span>#{rank}</span>
+                                          <span className="opacity-50">&bull;</span>
+                                       </>
+                                    )}
+                                    <span>{item.entryCode}</span>
+                                 </span>
+
+                                 {(res?.award || res?.specialRecognition) && (
+                                    <span className="absolute right-3 top-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-700/95 text-white text-[11px] font-semibold shadow-sm">
+                                       <Award size={12} />
+                                       <span>{res.award || res.specialRecognition}</span>
+                                    </span>
+                                 )}
+
+                                 <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900/75 text-white text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Maximize2 size={13} />
+                                    <span>Inspect</span>
+                                 </span>
+                              </button>
+
+                              {/* Compact One-Line Score Footer */}
+                              {res ? (
+                                 <div className="px-3.5 py-2.5 bg-white border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] sm:text-xs tabular-nums whitespace-nowrap overflow-x-auto">
+                                    <div className="flex items-center gap-2 text-slate-600 min-w-0">
+                                       <span
+                                          title={
+                                             res.judgeScores?.length
+                                                ? `Judges: ${res.judgeScores.map((s, i) => `J${i + 1}:${s}`).join(', ')} (avg ${res.judgeAvg?.toFixed(2)})`
+                                                : 'Judges (80%)'
+                                          }
+                                       >
+                                          <span className="text-slate-400">J:</span>{' '}
+                                          <strong className="text-slate-800">
+                                             {res.judgeWeighted != null
+                                                ? res.judgeWeighted.toFixed(2)
+                                                : '—'}
+                                          </strong>
+                                          {res.judgeScores?.length > 0 && (
+                                             <span className="text-[10px] text-slate-400 ml-1 font-mono">
+                                                ({res.judgeScores.join('·')})
+                                             </span>
+                                          )}
+                                       </span>
+                                       <span className="text-slate-300">|</span>
+                                       <span
+                                          title={
+                                             res.publicVotes != null
+                                                ? `${res.publicVotes} public ${res.publicVotes === 1 ? 'vote' : 'votes'}`
+                                                : 'Public (20%)'
+                                          }
+                                       >
+                                          <span className="text-slate-400">P:</span>{' '}
+                                          <strong className="text-slate-800">
+                                             {res.publicWeighted != null
+                                                ? res.publicWeighted.toFixed(2)
+                                                : '—'}
+                                          </strong>
+                                       </span>
+                                    </div>
+                                    <span className="shrink-0 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-extrabold font-mono text-emerald-900">
+                                       {res.totalScore != null
+                                          ? res.totalScore.toFixed(2)
+                                          : '—'}
+                                    </span>
+                                 </div>
+                              ) : (
+                                 <div className="px-3.5 py-2.5 bg-white border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                                    <span className="font-mono font-bold text-slate-800">
                                        {item.entryCode}
                                     </span>
                                     <button
                                        type="button"
                                        onClick={() => handleCopyCode(item.entryCode)}
-                                       className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-primary transition-colors cursor-pointer"
+                                       className="inline-flex items-center gap-1 font-medium text-slate-500 hover:text-primary transition-colors cursor-pointer"
                                     >
                                        {copiedId === item.entryCode ? (
                                           <>
@@ -411,31 +635,31 @@ export default function DesignathonGalleryPage() {
                                        )}
                                     </button>
                                  </div>
-
-                                 <p className="text-sm text-slate-600 font-normal leading-relaxed line-clamp-3">
-                                    {item.concept}
-                                 </p>
-                              </div>
-
-                              {item.toolsUsed.length > 0 && (
-                                 <p className="text-xs text-slate-400 pt-3 border-t border-slate-100">
-                                    Tools: <span className="text-slate-600">{item.toolsUsed.join(', ')}</span>
-                                 </p>
                               )}
-                           </div>
-                        </article>
-                     ))}
+                           </article>
+                        );
+                     })}
                   </div>
                )}
 
-               {/* Bottom Voting Reminder */}
+               {/* Bottom Banner */}
                <section className="border-l-2 border-primary pl-5 py-1 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                      <h3 className="text-base font-semibold text-slate-900">
-                        Ready to Vote for Your Favourite Design?
+                        {hasResults
+                           ? 'Thank You to Every NACOSS FUOYE Designer!'
+                           : 'Ready to Vote for Your Favourite Design?'}
                      </h3>
                      <p className="text-sm text-slate-600 font-normal">
-                        Note the Entry ID (e.g. <span className="font-mono text-slate-800">NYD-01</span>) and cast your vote on the official NACOSS FUOYE WhatsApp Channel.
+                        {hasResults ? (
+                           <>
+                              Follow the official NACOSS FUOYE WhatsApp Channel for winner spotlights, certificates, and upcoming departmental hackathons.
+                           </>
+                        ) : (
+                           <>
+                              Note the Entry ID (e.g. <span className="font-mono text-slate-800">NYD-01</span>) and cast your vote on the official NACOSS FUOYE WhatsApp Channel.
+                           </>
+                        )}
                      </p>
                   </div>
                   <a
@@ -510,7 +734,9 @@ export default function DesignathonGalleryPage() {
                         <div className="flex items-center justify-between gap-2">
                            <div>
                               <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-                                 Entry {lightboxIndex + 1} of {filteredEntries.length}
+                                 {activeEntry.result?.rank != null
+                                    ? `Rank #${activeEntry.result.rank} of ${entries.length}`
+                                    : `Entry ${lightboxIndex + 1} of ${filteredEntries.length}`}
                               </p>
                               <h2 className="text-2xl font-bold font-mono text-slate-900">
                                  {activeEntry.entryCode}
@@ -525,6 +751,50 @@ export default function DesignathonGalleryPage() {
                               <X size={20} />
                            </button>
                         </div>
+
+                        {activeEntry.result && (
+                           <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5 text-xs">
+                              <div className="flex items-center justify-between gap-2">
+                                 <span className="font-semibold text-slate-700">
+                                    {activeEntry.result.award ||
+                                       activeEntry.result.specialRecognition ||
+                                       `Rank #${activeEntry.result.rank}`}
+                                 </span>
+                                 <span className="text-base font-extrabold font-mono text-emerald-800 tabular-nums">
+                                    {activeEntry.result.totalScore?.toFixed(2)} pts
+                                 </span>
+                              </div>
+                              {activeEntry.result.judgeScores?.length > 0 && (
+                                 <div className="flex flex-wrap gap-1.5">
+                                    {activeEntry.result.judgeScores.map((score, jIdx) => (
+                                       <span
+                                          key={`lb-j-${jIdx}`}
+                                          className="rounded-md bg-white border border-slate-200 px-2 py-0.5 font-mono text-slate-700 tabular-nums"
+                                       >
+                                          J{jIdx + 1}: {score}
+                                       </span>
+                                    ))}
+                                 </div>
+                              )}
+                              <div className="pt-2 border-t border-slate-200 space-y-1 text-slate-600 tabular-nums">
+                                 <div className="flex justify-between">
+                                    <span>Judges (80%)</span>
+                                    <span className="font-semibold text-slate-900">
+                                       {activeEntry.result.judgeWeighted?.toFixed(2)} (avg{' '}
+                                       {activeEntry.result.judgeAvg?.toFixed(2)})
+                                    </span>
+                                 </div>
+                                 <div className="flex justify-between">
+                                    <span>
+                                       Public (20% &bull; {activeEntry.result.publicVotes} votes)
+                                    </span>
+                                    <span className="font-semibold text-slate-900">
+                                       {activeEntry.result.publicWeighted?.toFixed(2)}
+                                    </span>
+                                 </div>
+                              </div>
+                           </div>
+                        )}
 
                         <div className="space-y-1.5">
                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
